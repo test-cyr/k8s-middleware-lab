@@ -17,7 +17,7 @@ Tomcat의 힙 메모리 부족(OutOfMemoryError)을 일부러 일으키고, 로�
 
 ## JVM 옵션 확인 
 `kubectl logs deploy/tomcat-oom | grep "Command line argument" | grep -E "Xms|Xmx|Xlog|HeapDump"`  
-![java opts](/docs/images/58.oom-java-opts.png) 
+![java opts](/docs/images/58.oom-java-opts.png)  
 
 - Tomcat 시작 로그에 `-Xmx128m` 등 JVM 옵션이 찍혔다.
 
