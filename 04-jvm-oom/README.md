@@ -2,7 +2,7 @@
 
 ## 목표
 온프레미스 Tomcat에서 하던 JVM 메모리 장애 분석(힙 OOM, GC 로그, 힙 덤프)을 쿠버네티스에서 재현하고, 컨테이너 환경에서 달라지는 점(컨테이너 메모리 limit, liveness probe)을 확인한다.
-이에 JSP는 실무 코드가 아니라, 메모리 누수를 재현해보려고 만든 학습용 코드다. 
+아래 JSP는 실무 코드가 아니라, 메모리 누수를 재현해보려고 만든 학습용 코드다. 
 
 ## 테스트 환경 준비
 - `leak-configmap.yaml`: 호출할 때마다 10MB를 목록에 쌓고 지우지 않는 JSP
@@ -49,7 +49,7 @@
 
 ### 파드 상태와 덤프 파일
 `kubectl get pods` 
-`kubectl exec deploy/tomcat-oom --ls -la /dumps`
+`kubectl exec deploy/tomcat-oom -- ls -la /dumps`
 ![pod dumps](/docs/images/62.oom-pod-dumps.png)
 
 ### OOM 에러 로그
