@@ -1,7 +1,7 @@
 # 04. JVM 메모리(OOM) 재현
 
 ## 목표
-온프레미스 Tomcat에서 하던 JVM 메모리 장애 분석(힙 OOM, GC 로그, 힙 덤프)을 쿠버네티스에서 재현하고, 컨테이너 환경에서 달라지는 점을 확인한다.
+온프레미스 Tomcat에서 하던 JVM 메모리 장애 분석(힙 OOM, GC 로그, 힙 덤프)을 쿠버네티스에서 재현하고, 컨테이너 환경에서 달라지는 점(컨테이너 메모리 limit, liveness probe)을 확인한다.
 이에 JSP는 실무 코드가 아니라, 메모리 누수를 재현해보려고 만든 학습용 코드다. 
 
 ## 테스트 환경 준비
@@ -29,7 +29,7 @@
 - `allocated 10 MB`가 나왔다.
 
 ## 확인한 점
-- 온프레미스에서는  `setenv.sh` 등으로 주던 JVM 옵션을 쿠버네티스에서는 Deployment의 환경변수(`JAVA_OPTS`)로 넘겼고, Tomcat 시작 로그의 `Command line argument`로 확인됐다.
+- 온프레미스에서는  `setenv.sh` 에 두던 JVM 옵션을 쿠버네티스에서는 Deployment의 env `JAVA_OPTS`로 넣었다. 옵션이 적용됐는지는 Tomcat 시작 로그의 `Command line argument`로 확인했다.
 - Tomcat 이미지에는 `curl`이 없어서 파드 안에서 호출하는 명령이 실패했다. 그레서 `port-forward`로 내 컴퓨터에서 호출했다.
 - ConfigMap으로 JSP 파일만 넣어도 별도 빌드 없이 Tomcat이 처리했다.
 
