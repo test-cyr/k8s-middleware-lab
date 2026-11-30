@@ -50,7 +50,7 @@
 ### 파드 상태와 덤프 파일
 `kubectl get pods`  
 `kubectl exec deploy/tomcat-oom -- ls -la /dumps`  
-![pod dumps](/docs/images/62.oom-pod-dumps.png)
+![pod dumps](/docs/images/62.oom-pod-dumps.png) 
 
 ### OOM 에러 로그
 `kubectl logs deploy/tomcat-oom | grep -E "OutOfMemoryError|Dumping heap|Heap dump file" | head -5`
