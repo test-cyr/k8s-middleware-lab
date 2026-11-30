@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tomcat-limit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tomcat-limit
+  template:
+    metadata:
+      labels:
+        app: tomcat-limit
+    spec:
+      containers:
+        - name: tomcat
+          image: tomcat:10.1
+          ports:
+            - containerPort: 8080
+          env:
+           - name: JAVA_OPTS
+             value: "-Xms64m -Xmx512m -Xlog:gc:file=/dumps/gc.log:time,uptime -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps"
+          resources:
+            limits:
+              memory: "256Mi"
+          volumeMounts:
+            - name: leak-jsp
+              mountPath: /usr/local/tomcat/webapps/ROOT/leak.jsp
+              subPath: leak.jsp
+            - name: dumps
+              mountPath: /dumps
+      volumes:
+        - name: leak-jsp
+          configMap:
+             name: leak-jsp
+        - name: dumps
+          emptyDir: {}
