@@ -96,3 +96,37 @@ JVM 힙 최대(`-Xmx512m`)를 컨테이너 limit(256Mi)보다 크게 잡고, 같
 - `-Xmx`(512m)를 컨테이너 limit(256Mi)보다 크게 잡았더니 JVM이 `OutOfMemoryError`를 내기 전에 컨테이너가 죽었다. 그래서 힙 덤프도 남지 않았다. 힙 외 영역(메타스페이스, 스레드 스택 등)도 컨테이너 메모리를 쓰기 때문에, `-Xmx`는 limit보다 충분히 작게 잡아야 한다.
 - 컨테이너가 재시작된 뒤에도 `/dumps`(emptyDir)에는 이전 컨테이너의 GC 로그(`gc.log.0`)가 남아 있었다. emptyDir은 컨테이너 재시작에는 유지되고, 파드가 삭제될 때 사라진다.
 
+
+## liveness probe로 힙 OOM 파드 자동 재시작
+
+앞의 "OOM 재현" 에서는 힙 OOM이 나도 파드가 `Running`, `RESTARTS 0`으로 남았다. liveness probe를 달아서 이 상태의 파드가 자동으로 교체되는지 확인했다. 설정은 `tomcat-probe.yaml`, `probe-configmap.yaml`.
+
+기본 Tomcat 이미지의 `/`는 404라서 probe용 `health.jsp`를 따로 만들었다. 정상일 때는 10MB를 할당하고 `ok`를 응답하고, 힙이 꽉 차면 할당에 실패해서 500이 난다. 실제 앱의 헬스체크가 아니라, 이 실험을 위한 단순한 대용품이다.
+
+### probe 설정
+`kubectl get pods`
+`kubectl describe pod -l app=tomcat-probe | grep Liveness`
+![probe config](/docs/images/70.probe-config.png)
+
+### 정상 응답
+`curl -s http://localhost:8086/health.jsp`
+![health ok](/docs/images/71.probe-health-ok.png)
+
+### 메모리 채우기
+`for i in $(seq 1 20); do curl -s -m 5 -o /dev/null -w "%{http_code} " http://localhost:8086/leak.jsp; done; echo`
+![trigger](/docs/images/72.probe-trigger.png)
+
+### probe 실패와 재시작
+`kubectl get pods`
+`kubectl describe pod -l app=tomcat-probe | grep -E "Liveness probe failed|Killing|Restart Count"`
+![restart](/docs/images/73.probe-restart.png)
+
+### 재시작 후 /dumps
+`kubectl exec deploy/tomcat-probe -- ls -la /dumps`
+`kubectl describe pod -l app=tomcat-probe | grep -A6 "Last State"`
+![dumps](/docs/images/74.probe-dumps.png)
+
+### 확인한 점
+- 힙 OOM 상태에서 `health.jsp`가 500을 돌려주자 liveness probe가 3번 연속 실패했고, kubelet이 컨테이너를 재시작해서 `RESTARTS`가 1이 되었다. probe가 없던 "OOM 재현"에서는 같은 OOM이 나도 `RESTARTS 0`이었다.
+- 재시작은 장애 상태를 벗어나게 할 뿐, 메모리 누수의 원인을 고치는 것은 아니다. 누수 코드가 그대로면 같은 상황이 다시 발생한다.
+- 재시작 후에도 힙 덤프(`java_pid1.hprof`)와 이전 컨테이너의 GC 로그(`gc.log.0`)가 `/dumps`에 남아 있었다. "컨테이너 메모리 limit 초과" 실험에서 `OOMKilled`(137)로 죽은 경우에는 덤프가 없었고, probe 실패로 재시작된 이번에는 종료 코드 143으로 덤프가 남았다. 힙 OOM은 JVM이 덤프를 쓸 기회가 있지만, 커널의 강제 종료는 그렇지 않기 때문이다.

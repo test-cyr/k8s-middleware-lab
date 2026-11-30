@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: probe-jsp
+data:
+  leak.jsp: |
+    <%@ page import="java.util.*" %>
+    <%!
+      static List<byte[]> leak = new ArrayList<>();
+    %>
+    <%
+      leak.add(new byte[10 * 1024 * 1024]);
+      out.println("allocated " + (leak.size() * 10) + " MB");
+    %>
+  health.jsp: |
+    <%
+      byte[] probe = new byte[10 * 1024 * 1024];
+      out.println("ok");
+    %>

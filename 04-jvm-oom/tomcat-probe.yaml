@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tomcat-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tomcat-probe
+  template:
+    metadata:
+      labels:
+        app: tomcat-probe
+    spec:
+      containers:
+      - name: tomcat
+        image: tomcat:10.1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: JAVA_OPTS
+          value: "-Xms64m -Xmx128m -Xlog:gc:file=/dumps/gc.log:time,uptime -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps"
+        livenessProbe:
+          httpGet:
+            path: /health.jsp
+            port: 8080
+          initialDelaySeconds: 40
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+        - name: probe-jsp
+          mountPath: /usr/local/tomcat/webapps/ROOT/leak.jsp
+          subPath: leak.jsp
+        - name: probe-jsp
+          mountPath: /usr/local/tomcat/webapps/ROOT/health.jsp
+          subPath: health.jsp
+        - name: dumps
+          mountPath: /dumps
+      volumes:
+      - name: probe-jsp
+        configMap:
+          name: probe-jsp
+      - name: dumps
+        emptyDir: {}
