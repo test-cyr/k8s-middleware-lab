@@ -39,17 +39,17 @@
 `leak.jsp`를 반복 호출해서 힙(128MB)을 넘겼다.
 
 ### OOM 전 상태
-`kubectl get pods`
-`kubectl exec deploy/tomcat-oom -- ls -la /dumps`
+`kubectl get pods` 
+`kubectl exec deploy/tomcat-oom -- ls -la /dumps` 
 ![before](/docs/images/60.oom-before.png)
 
 ### OOM 발생
-`for i in $(seq 1 20); do curl -s -o /dev/null -w "%{http_code} " http://localhost:8084/leak.jsp; done; echo`
+`for i in $(seq 1 20); do curl -s -o /dev/null -w "%{http_code} " http://localhost:8084/leak.jsp; done; echo` 
 ![trigger](/docs/images/61.oom-trigger.png)
 
 ### 파드 상태와 덤프 파일
-`kubectl get pods` 
-`kubectl exec deploy/tomcat-oom --ls -la /dumps`
+`kubectl get pods`  
+`kubectl exec deploy/tomcat-oom -- ls -la /dumps`  
 ![pod dumps](/docs/images/62.oom-pod-dumps.png)
 
 ### OOM 에러 로그
